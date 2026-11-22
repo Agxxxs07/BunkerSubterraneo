@@ -12,6 +12,7 @@ public class SurvivalStats : MonoBehaviour
     [SerializeField] private float energyPerHourAwake = 5f;
     [SerializeField] private float energyPerHourAsleep = 14f;
     [SerializeField] private float sprintEnergyPerSecond = 1.6f;
+    [SerializeField] private float restEnergyPerHour = 3f;
 
     [Header("Daño y recuperación de salud por hora")]
     [SerializeField] private float starvingDamage = 3f;
@@ -32,6 +33,8 @@ public class SurvivalStats : MonoBehaviour
     public float Radiation { get; private set; }
     public bool Active { get; set; }
     public bool Asleep { get; set; }
+    /// <summary>Sentado en la silla: la energía sube despacio en vez de bajar.</summary>
+    public bool Resting { get; set; }
     public bool Dead => Health <= 0f;
     public int RadiationSources { get; set; }
 
@@ -48,7 +51,7 @@ public class SurvivalStats : MonoBehaviour
 
         Hunger = Mathf.Clamp(Hunger - hungerPerHour * needFactor * dh, 0f, 100f);
         Thirst = Mathf.Clamp(Thirst - thirstPerHour * needFactor * dh, 0f, 100f);
-        Energy += (Asleep ? energyPerHourAsleep : -energyPerHourAwake) * dh;
+        Energy += (Asleep ? energyPerHourAsleep : Resting ? restEnergyPerHour : -energyPerHourAwake) * dh;
         if (controller != null && controller.IsSprinting) Energy -= sprintEnergyPerSecond * Time.deltaTime;
         Energy = Mathf.Clamp(Energy, 0f, 100f);
 

@@ -1,7 +1,7 @@
 using UnityEngine;
 
 public enum ItemKind { Linterna, Herramienta, Suministro }
-public enum ItemId { Ninguno, Linterna, LlaveInglesa, CajaHerramientas, Spray, Filtro, Botiquin }
+public enum ItemId { Ninguno, Linterna, LlaveInglesa, CajaHerramientas, Spray, Filtro, Botiquin, Lata, Agua }
 
 /// <summary>Objeto que se recoge con E y pasa al inventario del jugador.</summary>
 public class PickupItem : Interactable

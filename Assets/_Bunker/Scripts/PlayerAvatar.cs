@@ -68,8 +68,13 @@ public class PlayerAvatar : MonoBehaviour
     public const string ActMuerte = "Muerte";
     public const string ActBostezo = "Bostezo";
     public const string ActLevantarseCama = "LevantarseCama";
+    public const string ActSentarse = "Sentarse";
+    public const string ActLevantarseSilla = "LevantarseSilla";
 
     public bool IsLying => lying;
+    public bool Seated { get; set; }
+    /// <summary>Velocidad forzada para el Animator en movimientos guionizados (-1 = usar la real).</summary>
+    public float SpeedOverride { get; set; } = -1f;
     /// <summary>Hay una escena o acción guionizada en curso (bloquea inventario y linterna).</summary>
     public bool Busy { get; set; }
 
@@ -145,7 +150,7 @@ public class PlayerAvatar : MonoBehaviour
     private void Update()
     {
         if (animator == null) return;
-        float speed = lying ? 0f : new Vector3(controller.velocity.x, 0f, controller.velocity.z).magnitude;
+        float speed = lying ? 0f : SpeedOverride >= 0f ? SpeedOverride : new Vector3(controller.velocity.x, 0f, controller.velocity.z).magnitude;
         animator.SetFloat(SpeedId, speed, dampTime, Time.deltaTime);
     }
 

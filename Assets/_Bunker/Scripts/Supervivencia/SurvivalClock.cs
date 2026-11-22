@@ -11,7 +11,7 @@ public class SurvivalClock : MonoBehaviour
     public static SurvivalClock Instance { get; private set; }
 
     [Header("Partida normal")]
-    [SerializeField] private float dayLengthSeconds = 360f;
+    [SerializeField] private float dayLengthSeconds = 480f;
     [SerializeField] private int minDays = 10;
     [SerializeField] private int maxDays = 15;
 

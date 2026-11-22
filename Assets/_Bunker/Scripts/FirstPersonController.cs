@@ -48,6 +48,8 @@ public class FirstPersonController : MonoBehaviour
     public bool SprintAllowed { get; set; } = true;
     public float SpeedMultiplier { get; set; } = 1f;
     public bool IsSprinting { get; private set; }
+    /// <summary>Desplaza la altura de los ojos (negativo al estar sentado).</summary>
+    public float EyeOffset { get; set; }
 
     private void Awake()
     {
@@ -113,7 +115,7 @@ public class FirstPersonController : MonoBehaviour
                 bobPhase += Time.deltaTime * bobFrequency * (horizontalSpeed / walkSpeed) * Mathf.PI * 2f;
             float offset = Mathf.Sin(bobPhase) * bobAmplitude * Mathf.Clamp01(horizontalSpeed / walkSpeed);
             Vector3 p = cameraPivot.localPosition;
-            p.y = Mathf.Lerp(p.y, cameraBaseHeight + offset, 10f * Time.deltaTime);
+            p.y = Mathf.Lerp(p.y, cameraBaseHeight + EyeOffset + offset, 6f * Time.deltaTime);
             cameraPivot.localPosition = p;
         }
     }

@@ -129,18 +129,42 @@ public class Inventory : MonoBehaviour
         Changed?.Invoke();
     }
 
+    [Header("Consumibles")]
+    [SerializeField] private float canFood = 35f;
+    [SerializeField] private float bottleWater = 40f;
+    private float nextUse;
+
     private void UseSelected()
     {
         var item = slots[Selected];
-        if (item == null) return;
-        if (item.Id != ItemId.Botiquin) { Notify(item.ItemName + " · se usa en las reparaciones"); return; }
+        if (item == null || Time.time < nextUse) return;
         var stats = GetComponent<SurvivalStats>();
-        if (stats == null || stats.Health >= 99f) { Notify("No necesitas el botiquín ahora"); return; }
-        stats.Heal(medkitHeal);
-        Consume(ItemId.Botiquin);
-        if (avatar != null) avatar.PlayAction(PlayerAvatar.ActBeber);
-        if (SurvivalDirector.Instance != null) SurvivalDirector.Instance.MedkitsUsed++;
-        Notify("Botiquín usado · +" + medkitHeal + "% de salud");
+        switch (item.Id)
+        {
+            case ItemId.Botiquin:
+                if (stats == null || stats.Health >= 99f) { Notify("No necesitas el botiquín ahora"); return; }
+                stats.Heal(medkitHeal);
+                if (SurvivalDirector.Instance != null) SurvivalDirector.Instance.MedkitsUsed++;
+                Notify("Botiquín usado · +" + medkitHeal + "% de salud");
+                break;
+            case ItemId.Lata:
+                if (stats == null || stats.Hunger > 90f) { Notify("No tienes hambre ahora"); return; }
+                stats.Eat(canFood);
+                Notify("Comiste una lata · +" + canFood + " de hambre");
+                break;
+            case ItemId.Agua:
+                if (stats == null || stats.Thirst > 90f) { Notify("No tienes sed ahora"); return; }
+                stats.Drink(bottleWater);
+                Notify("Bebiste agua · +" + bottleWater + " de sed");
+                break;
+            default:
+                Notify(item.ItemName + " · se usa en las reparaciones");
+                return;
+        }
+        Consume(item.Id);
+        nextUse = Time.time + 2f;
+        // Sentado no se reproduce la animación de pie para no levantarlo de la silla.
+        if (avatar != null && !avatar.Seated) avatar.PlayAction(PlayerAvatar.ActBeber);
     }
 
     private void LateUpdate()
