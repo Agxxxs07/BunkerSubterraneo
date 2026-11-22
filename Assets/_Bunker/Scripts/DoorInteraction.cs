@@ -80,6 +80,8 @@ public class DoorInteraction : MonoBehaviour
         if (!interactAction.action.WasPressedThisFrame()) return;
         // Si ya está abierta (o abriéndose), no gira otros 90°
         if (isOpen || isMoving) return;
+        var avatar = FindFirstObjectByType<PlayerAvatar>();
+        if (avatar != null) avatar.PlayInteract();
         StartCoroutine(OpenRoutine());
     }
 

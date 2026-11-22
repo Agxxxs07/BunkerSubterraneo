@@ -22,11 +22,29 @@ public class RedButton : Interactable
         get { var m = BunkerStateManager.Instance; return m == null || m.State == BunkerState.Alarma || m.State == BunkerState.PuertaAbierta; }
     }
 
+    public override InteractAnim Anim => InteractAnim.Ninguna;
+
     public override void Interact(PlayerInteractor player)
     {
-        StartCoroutine(Press());
         var m = BunkerStateManager.Instance;
-        if (m != null && !m.SecureChamber() && m.State == BunkerState.Alarma) m.Notify("La puerta blindada sigue cerrada");
+        if (m != null && m.State == BunkerState.Alarma) { m.Notify("La puerta blindada sigue cerrada"); return; }
+        var actions = player.GetComponent<PlayerActions>();
+        if (actions != null && cap != null) StartCoroutine(PressScene(actions));
+        else { StartCoroutine(Press()); if (m != null) m.SecureChamber(); }
+    }
+
+    // Escena en tercera persona: el personaje se coloca frente al panel y pulsa el botón.
+    private IEnumerator PressScene(PlayerActions actions)
+    {
+        Vector3 wallNormal = -cap.forward; wallNormal.y = 0f; wallNormal.Normalize();
+        Vector3 stand = cap.position + wallNormal * 0.55f;
+        yield return actions.BeginScene(cap.position, stand, Quaternion.LookRotation(-wallNormal).eulerAngles.y);
+        actions.Avatar?.PlayInteract();
+        yield return new WaitForSeconds(0.85f);
+        StartCoroutine(Press());
+        BunkerStateManager.Instance?.SecureChamber();
+        yield return new WaitForSeconds(1.4f);
+        actions.EndScene();
     }
 
     private IEnumerator Press()

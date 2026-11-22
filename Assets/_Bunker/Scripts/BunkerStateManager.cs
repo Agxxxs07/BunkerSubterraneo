@@ -109,11 +109,10 @@ public class BunkerStateManager : MonoBehaviour
 
     private IEnumerator Survived()
     {
-        if (objectiveText != null) objectiveText.text = "Estás a salvo · El bombardeo continúa afuera. Descansa en la cama";
+        if (objectiveText != null) objectiveText.text = "Estás a salvo · El bombardeo continúa afuera";
         yield return new WaitForSeconds(2.5f);
-        ShowEnd("SOBREVIVISTE", "El bunker resistió el primer impacto.\nPuedes seguir explorando o pulsar R para jugar de nuevo.", new Color(0.02f, 0.12f, 0.05f, 0.75f), false);
-        yield return new WaitForSeconds(6f);
-        if (endPanel != null) endPanel.alpha = 0f;
+        Notify("El búnker resistió el primer impacto", 5f);
+        if (SurvivalDirector.Instance != null) SurvivalDirector.Instance.BeginAct2();
     }
 
     private IEnumerator Failed()
@@ -123,6 +122,17 @@ public class BunkerStateManager : MonoBehaviour
         yield return new WaitForSeconds(failDelay);
         if (player != null) player.InputEnabled = false;
         ShowEnd("NO LLEGASTE A TIEMPO", "El impacto alcanzó el bunker antes de que la Cámara B quedara sellada.\nPulsa R para reintentar.", new Color(0.2f, 0.01f, 0.01f, 0.85f), true);
+    }
+
+    public void SetObjective(string text) { if (objectiveText != null) objectiveText.text = text; }
+    public void RefreshLights() { Apply(); }
+
+    /// <summary>Pantalla final de los finales del Acto 2 (termina la partida; R reinicia).</summary>
+    public void ShowEndScreen(string title, string body, Color bg)
+    {
+        GameOver = true;
+        if (player != null) player.InputEnabled = false;
+        ShowEnd(title, body, bg, true);
     }
 
     private void ShowEnd(string title, string body, Color bg, bool stay)

@@ -32,4 +32,18 @@ public static class ProceduralAudio
         }
         var clip = AudioClip.Create("Estruendo", n, 1, rate, false); clip.SetData(data, 0); return clip;
     }
+
+    public static AudioClip Static(float seconds = 2f, int rate = 44100, int seed = 3)
+    {
+        int n = Mathf.RoundToInt(seconds * rate); var data = new float[n]; var rng = new System.Random(seed);
+        float hp = 0f, prev = 0f;
+        for (int i = 0; i < n; i++)
+        {
+            float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+            hp = 0.85f * (hp + white - prev); prev = white;             // ruido agudo de radio
+            float crackle = rng.NextDouble() < 0.0008 ? (float)(rng.NextDouble() * 2.0 - 1.0) * 3f : 0f;
+            data[i] = Mathf.Clamp(hp * 0.25f + crackle * 0.3f, -1f, 1f);
+        }
+        var clip = AudioClip.Create("Estatica", n, 1, rate, false); clip.SetData(data, 0); return clip;
+    }
 }

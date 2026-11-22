@@ -33,6 +33,7 @@ public class ImpactShaker : MonoBehaviour
     }
 
     public void SetDamping(float d) { damping = d; }
+    public void StopBombardment() { running = false; }
 
     public void StartBombardment()
     {

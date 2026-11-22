@@ -4,60 +4,66 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
-/// Catre: E para acostarse (la vista baja a la almohada y la pantalla se oscurece al dormir),
-/// E otra vez para levantarse junto a la cama.
+/// Catre. E para sentarse y acostarse (escena en tercera persona) y E otra vez para levantarse.
+/// En el Acto 2 dormir acelera el reloj hasta las 07:00 del día siguiente; un evento o la radio despiertan al jugador.
 /// </summary>
 public class Bed : Interactable
 {
-    [SerializeField] private Transform headPoint;      // posición y orientación de la cabeza acostada
-    [SerializeField] private Transform standPoint;     // donde queda el jugador al levantarse
+    [SerializeField] private Transform standPoint;     // junto al catre, mirando hacia afuera
+    [SerializeField] private Transform bodyPoint;      // origen del modelo durante la animación de acostarse
+    [SerializeField] private Transform overheadPoint;  // cámara de la escena
     [SerializeField] private InputActionReference interactAction;
     [SerializeField] private CanvasGroup sleepOverlay;
     [SerializeField] private Text sleepText;
-    [SerializeField] private float moveTime = 1.1f;
-    [SerializeField] private float sleepFadeTime = 3f;
+    [SerializeField] private float lieDownTime = 3.2f;
+    [SerializeField] private float getUpTime = 2.6f;
+    [SerializeField] private float sleepDarkness = 0.88f;
+    [SerializeField] private int wakeHour = 7;
+    [SerializeField] private float minSleepHours = 4f;
 
     private bool occupied, busy;
-    private FirstPersonController fpc;
-    private CharacterController cc;
-    private PlayerInteractor interactor;
-    private Transform pivot;
-    private Vector3 savedLocalPos;
-    private Quaternion savedLocalRot;
+    private PlayerActions actions;
+    private PlayerAvatar avatar;
+    private SurvivalStats stats;
+    private float sleepStartHours;
 
     public bool Occupied => occupied;
-    public override string Prompt => "E · Acostarse a dormir";
-    public override bool CanInteract => !occupied && !busy;
+    public override InteractAnim Anim => InteractAnim.Ninguna;
+    public override bool CanInteract => !occupied && !busy && !BunkerEventDirector.AnyActive;
+    public override string Prompt => BunkerEventDirector.AnyActive ? "No puedes dormir con una emergencia activa" : "E · Acostarse a dormir";
 
     public override void Interact(PlayerInteractor player)
     {
-        if (occupied || busy) return;
-        interactor = player; fpc = player.GetComponent<FirstPersonController>(); cc = player.GetComponent<CharacterController>();
-        pivot = player.GetComponentInChildren<Camera>().transform;
+        if (occupied || busy || BunkerEventDirector.AnyActive) return;
+        actions = player.GetComponent<PlayerActions>();
+        avatar = player.GetComponent<PlayerAvatar>();
+        stats = player.GetComponent<SurvivalStats>();
         StartCoroutine(LieDown());
     }
 
     private IEnumerator LieDown()
     {
         busy = true;
-        fpc.enabled = false; interactor.enabled = false;
-        savedLocalPos = pivot.localPosition; savedLocalRot = pivot.localRotation;
-        Vector3 p0 = pivot.position; Quaternion r0 = pivot.rotation;
-        for (float t = 0; t < 1f; t += Time.deltaTime / moveTime)
-        {
-            float k = Mathf.SmoothStep(0f, 1f, t);
-            pivot.position = Vector3.Lerp(p0, headPoint.position, k);
-            pivot.rotation = Quaternion.Slerp(r0, headPoint.rotation, k);
-            yield return null;
-        }
-        pivot.SetPositionAndRotation(headPoint.position, headPoint.rotation);
+        yield return actions.BeginScene(bodyPoint.position + Vector3.up * 0.6f, standPoint);
+        if (avatar != null) avatar.SetLying(true, bodyPoint);
+        StartCoroutine(actions.MoveCamera(overheadPoint.position, overheadPoint.rotation, 1.4f));
+        yield return new WaitForSeconds(lieDownTime);
+
         occupied = true; busy = false;
-        if (sleepText != null) sleepText.text = "Durmiendo...\nE para levantarte";
+        var clock = SurvivalClock.Instance;
+        bool canSleep = clock != null && clock.Running;
+        if (canSleep) { clock.FastForward = true; sleepStartHours = clock.AbsoluteHours; if (stats != null) stats.Asleep = true; }
+        if (sleepText != null) sleepText.text = canSleep ? "Durmiendo...\nE para levantarte" : "Descansando...\nE para levantarte";
         float a = 0f;
-        while (occupied && a < 0.88f)
+        while (occupied)
         {
-            a = Mathf.MoveTowards(a, 0.88f, Time.deltaTime / sleepFadeTime);
+            a = Mathf.MoveTowards(a, sleepDarkness, Time.deltaTime / 2.5f);
             if (sleepOverlay != null) sleepOverlay.alpha = a;
+            if (canSleep && clock.AbsoluteHours - sleepStartHours >= minSleepHours && Mathf.FloorToInt(clock.Hour) == wakeHour)
+            {
+                Wake("Amanece en el búnker");
+                break;
+            }
             yield return null;
         }
     }
@@ -65,28 +71,36 @@ public class Bed : Interactable
     private void Update()
     {
         if (occupied && !busy && interactAction != null && interactAction.action.WasPressedThisFrame())
-            StartCoroutine(GetUp());
+            Wake(null);
     }
 
-    private IEnumerator GetUp()
+    /// <summary>Despierta al jugador (por E, por la mañana, por un evento o por la radio).</summary>
+    public void Wake(string reason)
+    {
+        if (!occupied || busy) return;
+        StartCoroutine(GetUp(reason));
+    }
+
+    private IEnumerator GetUp(string reason)
     {
         busy = true; occupied = false;
+        var clock = SurvivalClock.Instance;
+        if (clock != null) clock.FastForward = false;
+        if (stats != null) stats.Asleep = false;
+        if (!string.IsNullOrEmpty(reason)) BunkerStateManager.Instance?.Notify(reason, 4f);
+
         float a0 = sleepOverlay != null ? sleepOverlay.alpha : 0f;
-        Vector3 standPos = standPoint.position;
-        // mover la raíz del jugador junto a la cama, y llevar la cámara de vuelta a la altura de los ojos
-        cc.enabled = false; fpc.transform.position = standPos; fpc.transform.rotation = Quaternion.Euler(0f, standPoint.eulerAngles.y, 0f); cc.enabled = true;
-        Vector3 p0 = pivot.localPosition; Quaternion r0 = pivot.localRotation;
-        for (float t = 0; t < 1f; t += Time.deltaTime / moveTime)
+        if (avatar != null) avatar.PlayGetUp();
+        actions.SceneShot(actions.transform.position + Vector3.up * 1.1f + actions.transform.forward * 0.5f, 1f, out Vector3 camPos, out Quaternion camRot);
+        StartCoroutine(actions.MoveCamera(camPos, camRot, getUpTime));
+        for (float t = 0f; t < 1f; t += Time.deltaTime / getUpTime)
         {
-            float k = Mathf.SmoothStep(0f, 1f, t);
-            pivot.localPosition = Vector3.Lerp(fpc.transform.InverseTransformPoint(headPoint.position), savedLocalPos, k);
-            pivot.localRotation = Quaternion.Slerp(Quaternion.Inverse(fpc.transform.rotation) * headPoint.rotation, Quaternion.identity, k);
-            if (sleepOverlay != null) sleepOverlay.alpha = Mathf.Lerp(a0, 0f, k);
+            if (sleepOverlay != null) sleepOverlay.alpha = Mathf.Lerp(a0, 0f, t * 2f);
             yield return null;
         }
-        pivot.localPosition = savedLocalPos; pivot.localRotation = Quaternion.identity;
         if (sleepOverlay != null) sleepOverlay.alpha = 0f;
-        fpc.ResetPitch();
-        fpc.enabled = true; interactor.enabled = true; busy = false;
+        if (avatar != null) avatar.SetLying(false);
+        actions.EndScene();
+        busy = false;
     }
 }

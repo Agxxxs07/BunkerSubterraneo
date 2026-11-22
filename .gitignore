@@ -45,3 +45,8 @@ sysinfo.txt
 # Sistema operativo
 .DS_Store
 Thumbs.db
+
+# Fuentes pesadas de Mixamo (FBX con texturas embebidas, >100 MB)
+Fuentes_Mixamo/
+Assets/Screenshots/
+Assets/Screenshots.meta

@@ -12,6 +12,7 @@ public class ChestInteractable : Interactable
 
     public override string Prompt => "E · Abrir cofre";
     public override bool CanInteract => !open && !moving;
+    public override InteractAnim Anim => InteractAnim.Recoger;
 
     private void Start() { foreach (var c in contents) if (c != null) c.SetAvailable(false); }
 

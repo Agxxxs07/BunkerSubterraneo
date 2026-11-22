@@ -2,7 +2,8 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// Controlador en primera persona del Bunker Subterráneo.
+/// Controlador del jugador del Bunker Subterráneo (movimiento y mirada).
+/// En tercera persona la cámara la coloca ThirdPersonCamera; en primera persona, este script.
 /// Usa CharacterController (sin Rigidbody) y el nuevo Input System:
 /// WASD / stick izquierdo para moverse, ratón / stick derecho para mirar, Shift para correr.
 /// </summary>
@@ -37,12 +38,21 @@ public class FirstPersonController : MonoBehaviour
     private float bobPhase;
     private float cameraBaseHeight;
     private bool inputEnabled = true;
+    private ThirdPersonCamera thirdPerson;
+
+    public float Pitch => pitch;
+    private bool CameraIsExternal => thirdPerson != null && thirdPerson.IsThirdPerson;
 
     public bool InputEnabled { get => inputEnabled; set => inputEnabled = value; }
+    /// <summary>SurvivalStats lo apaga cuando la energía está muy baja.</summary>
+    public bool SprintAllowed { get; set; } = true;
+    public float SpeedMultiplier { get; set; } = 1f;
+    public bool IsSprinting { get; private set; }
 
     private void Awake()
     {
         controller = GetComponent<CharacterController>();
+        thirdPerson = GetComponent<ThirdPersonCamera>();
         if (cameraPivot != null) cameraBaseHeight = cameraPivot.localPosition.y;
     }
 
@@ -75,15 +85,16 @@ public class FirstPersonController : MonoBehaviour
         Vector2 delta = look.action.ReadValue<Vector2>() * mouseSensitivity;
         transform.Rotate(0f, delta.x, 0f);
         pitch = Mathf.Clamp(pitch - delta.y, -maxPitch, maxPitch);
-        if (cameraPivot != null) cameraPivot.localEulerAngles = new Vector3(pitch, 0f, 0f);
+        if (cameraPivot != null && !CameraIsExternal) cameraPivot.localEulerAngles = new Vector3(pitch, 0f, 0f);
     }
 
     private void HandleMove(bool active)
     {
         Vector2 input = active && move != null ? move.action.ReadValue<Vector2>() : Vector2.zero;
         input = Vector2.ClampMagnitude(input, 1f);
-        bool running = active && sprint != null && sprint.action.IsPressed();
-        float speed = running ? sprintSpeed : walkSpeed;
+        bool running = active && SprintAllowed && sprint != null && sprint.action.IsPressed() && input.sqrMagnitude > 0.01f;
+        IsSprinting = running;
+        float speed = (running ? sprintSpeed : walkSpeed) * SpeedMultiplier;
 
         Vector3 target = (transform.right * input.x + transform.forward * input.y) * speed;
         planarVelocity = Vector3.MoveTowards(planarVelocity, target, acceleration * Time.deltaTime);
@@ -94,8 +105,8 @@ public class FirstPersonController : MonoBehaviour
         Vector3 motion = planarVelocity + Vector3.up * verticalVelocity;
         controller.Move(motion * Time.deltaTime);
 
-        // Balanceo sutil de la cámara al caminar
-        if (cameraPivot != null)
+        // Balanceo sutil de la cámara al caminar (solo en primera persona)
+        if (cameraPivot != null && !CameraIsExternal)
         {
             float horizontalSpeed = new Vector3(controller.velocity.x, 0f, controller.velocity.z).magnitude;
             if (controller.isGrounded && horizontalSpeed > 0.1f)
