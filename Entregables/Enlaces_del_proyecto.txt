@@ -1,0 +1,10 @@
+Bunker Subterráneo – Proyecto Semestral de Animación Digital y Producción (1SF241)
+Integrantes: Edward Camaño (8-1010-515) y Emanuel González (8-1022-2376)
+
+Repositorio en GitHub: https://github.com/Agxxxs07/BunkerSubterraneo
+Tablero de Trello: https://trello.com/b/hIT29mtE/bunker-3d-blueprint
+
+Ejecutable: descomprimir BunkerSubterraneo_Ejecutable_Windows.zip y abrir BunkerSubterraneo.exe.
+Controles: WASD moverse, ratón mirar, Shift correr, E interactuar, L cerrar la puerta, V cambiar de cámara,
+F linterna, 1-5 elegir objeto, Q usar, G soltar, R reintentar.
+Modo demo: presionar F10 antes de sellar la puerta (3 días de 3 minutos).

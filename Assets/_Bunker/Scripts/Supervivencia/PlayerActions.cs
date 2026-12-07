@@ -166,7 +166,7 @@ public class PlayerActions : MonoBehaviour
                 {
                     if (hud != null) hud.SetQteTime(1f - t / window);
 #if UNITY_EDITOR
-                    if (DebugAutoQte && t > 0.4f) pressed = true;
+                    if (DebugAutoQte && t > 0.9f) pressed = true;
 #endif
                     var kb = Keyboard.current;
                     if (kb != null && kb.anyKey.wasPressedThisFrame)
